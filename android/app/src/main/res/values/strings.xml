@@ -1,0 +1,3 @@
+<resources>
+    <string name="app_guard_description">Checks which app is on screen during a focus session so it can show the focus screen over blocked apps. Eat the Frog does not collect or upload screen content.</string>
+</resources>

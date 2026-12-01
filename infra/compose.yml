@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: focus
+      POSTGRES_USER: focus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a URL-safe PostgreSQL password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U focus -d focus"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes: [pgdata:/var/lib/postgresql/data]
+  api:
+    build: ../backend
+    environment:
+      FOCUS_DATABASE_URL: postgresql+psycopg://focus:${POSTGRES_PASSWORD}@db/focus
+      FOCUS_OIDC_ISSUER: ${FOCUS_OIDC_ISSUER:?Set the OIDC issuer URL}
+      FOCUS_OIDC_AUDIENCE: ${FOCUS_OIDC_AUDIENCE:?Set the API audience}
+      FOCUS_OIDC_JWKS_URL: ${FOCUS_OIDC_JWKS_URL:?Set the provider JWKS URL}
+      # Trust only the Caddy container, never arbitrary forwarding headers.
+      FORWARDED_ALLOW_IPS: 172.29.81.10
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      FOCUS_HOST: ${FOCUS_HOST:?Set the API hostname}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      default:
+        ipv4_address: 172.29.81.10
+    restart: unless-stopped
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.81.0/24
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

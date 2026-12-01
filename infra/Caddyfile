@@ -1,0 +1,6 @@
+{$FOCUS_HOST} {
+    request_body {
+        max_size 64KB
+    }
+    reverse_proxy api:8000
+}
